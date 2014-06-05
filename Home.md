@@ -1,0 +1,93 @@
+CsOAuth provides OAuth integration for the CommonSemantics backend to restrict resource access to only authenticated users accessing the system through a set of defined client systems.
+
+As follows are the instructions for installing the CsOAuth plugin into the main project that utilises the CommonSemantics user backend.
+
+It is dependent on both the CsUsers (for the users to authenticate) and CsSystems (for the client systems that can access the application) plugins so both of these must be present in the target project.
+The following steps describe the files that need to be changed. In each case the entries that are to be modified can be found in the appropriate file in the source of CsOAuth (e.g. if we are editing BuildConfig.groovy the additional entries exist in the BuildConfig.groovy file checked into this project).
+
+***
+
+Edit the BuildConfig.groovy file and ensure the plugins section also includes the following plugins:
+
+```
+plugins {
+	compile ":spring-security-core:2.0-RC2"
+	compile ":spring-security-oauth2-provider:1.0.5.2"
+}
+```
+Also edit the BuildConfig.groovy file ensuring that the following line links to the CsOAuth source project.
+```
+grails.plugin.location.'cs-oauth' = '../path/to/CsOauth'
+```
+***
+Edit the Config.groovy file and modify the following existing entries in the file to include the following:
+```
+// OAuth Security Protection (Also comment out pages that should no longer be public)
+grails.plugin.springsecurity.controllerAnnotations.staticRules = [
+	'/**'				: ['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER'],
+	'/oauth/authorize.dispatch'	: ['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER'],
+	'/oauth/token.dispatch'		: ['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']
+]
+
+// For OAuth add to the existing Auth Providers
+grails.plugin.springsecurity.providerNames = [
+	"clientCredentialsAuthenticationProvider"
+]
+```
+
+***
+Edit the resources.groovy file and modify the beans entry to include the following options:
+```
+import org.springframework.security.oauth2.provider.token.DefaultTokenServices;
+import org.commonsemantics.grails.security.oauth.OAuthAuthorizationCodeTokenGranter;
+import org.commonsemantics.grails.security.oauth.OAuthClientDetailsService;
+import org.commonsemantics.grails.security.oauth.OAuthTokenStore;
+import org.springframework.security.oauth2.provider.code.InMemoryAuthorizationCodeServices;
+
+beans = {
+	
+	// OAuth
+	clientDetailsService(OAuthClientDetailsService) {
+		grailsApplication = ref("grailsApplication")
+	}
+
+	tokenStore(OAuthTokenStore)
+	
+	tokenServices(DefaultTokenServices) {
+		tokenStore = ref("tokenStore")
+		supportRefreshToken = "true"
+		clientDetailsService = ref("clientDetailsService")
+		accessTokenValiditySeconds = 86400
+	}
+	
+	authorizationCodeServices(InMemoryAuthorizationCodeServices)
+	
+	oauth2TokenGranter(OAuthAuthorizationCodeTokenGranter,
+		tokenServices = ref("tokenServices"),
+		authorizationCodeServices = ref("authorizationCodeServices"),
+		clientDetailsService = ref("clientDetailsService"))
+	{
+	}
+	
+}
+```
+
+***
+
+Finally we can test if this is working after compiling the application.
+
+Visit the following URL to prompt the user for authorisation to allow access to the protected backend.
+Where _server_ is the server that is executing the application, _SystemShortName_ is the short name for a system that has already been created and _RedirectURI_ is the URI to redirect to with the intermediate code.
+```
+http://<server>/oauth/authorize?response_type=code&client_id=<SystemShortName>&redirect_uri=<RedirectURI>
+```
+After logging in and clicking the 'authorize' button the browser will redirect to the redirect URI and append `?code=XXXX` to the URL string, take this code and put it in the next URL and submit to your browser.
+Where _SystemSecretKey_ is the secret key for the system defined earlier and _Code_ is the code we received in the previous step.
+```
+http://<server>/oauth/token?grant_type=authorization_code&client_id=<SystemShortName>&client_secret=<SystemSecretKey>&code=<Code>&redirect_uri=<RedirectURI>
+```
+After submitting this the page will return some JSON, the first entry being our new access token. We can test this with something similar to the following CURL command if we are using a protected web service.
+Where _path_ is the resource we wish to access and _AccessToken_ is the token we received in the previous step.
+```
+curl -i -X GET http://<server>/<path> -H "Content-Type: application/json" -H "Authorization: Bearer <AccessToken>"
+```
