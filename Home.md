@@ -21,6 +21,7 @@ grails.plugin.location.'cs-oauth' = '../path/to/CsOauth'
 ```
 ***
 Edit the Config.groovy file and modify the following existing entries in the file to include the following:
+Note that any entries that are specified as _['permitAll']_ that should be protected need to be changed to have the _['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']_ permission.
 ```
 // OAuth Security Protection (Also comment out pages that should no longer be public)
 grails.plugin.springsecurity.controllerAnnotations.staticRules = [
