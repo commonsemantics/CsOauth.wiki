@@ -6,7 +6,7 @@ It is dependent on both the CsUsers (for the users to authenticate) and CsSystem
 The following steps describe the files that need to be changed. In each case the entries that are to be modified can be found in the appropriate file in the source of CsOAuth (e.g. if we are editing BuildConfig.groovy the additional entries exist in the BuildConfig.groovy file checked into this project).
 
 ***
-
+**BUILDING**
 Edit the BuildConfig.groovy file and ensure the plugins section also includes the following plugins:
 
 ```
@@ -81,7 +81,7 @@ beans = {
 ```
 
 ***
-
+**TESTING**
 Finally we can test if this is working after compiling the application.
 
 Visit the following URL to prompt the user for authorisation to allow access to the protected backend.
@@ -98,4 +98,11 @@ After submitting this the page will return some JSON, the first entry being our 
 Where _path_ is the resource we wish to access and _AccessToken_ is the token we received in the previous step.
 ```
 curl -i -X GET http://<server>/<path> -H "Content-Type: application/json" -H "Authorization: Bearer <AccessToken>"
+```
+
+***
+The last test is to generate a new access token using the refresh token we got after requesting the access token which is achieved by accessing the following URL.
+Where _SystemShortName_ is the name and _SystemSecretKey_ is the secret key for the system defined earlier and _RefreshToken_ is the refresh token we received when we got the access token. Note that the _RedirectURI_ must be exactly the same as the previous step as this is one of the validation steps to ensure the same client is requesting the token.
+```
+http://<server>/oauth/token?grant_type=refresh_token&client_id=<SystemShortName>&client_secret=<SystemSecretKey>&refresh_token=<RefreshToken>&redirect_uri=<RedirectURI>
 ```
