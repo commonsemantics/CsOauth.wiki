@@ -94,7 +94,9 @@ Where _SystemSecretKey_ is the secret key for the system defined earlier and _Co
 ```
 http://<server>/oauth/token?grant_type=authorization_code&client_id=<SystemShortName>&client_secret=<SystemSecretKey>&code=<Code>&redirect_uri=<RedirectURI>
 ```
-After submitting this the page will return some JSON, the first entry being our new access token. We can test this with something similar to the following CURL command if we are using a protected web service.
+After submitting this the page will return some JSON, the first entry being our new access token. 
+Store the values for the access token and refresh token, we will need these later.
+We can test this with something similar to the following CURL command if we are using a protected web service.
 Where _path_ is the resource we wish to access and _AccessToken_ is the token we received in the previous step.
 ```
 curl -i -X GET http://<server>/<path> -H "Content-Type: application/json" -H "Authorization: Bearer <AccessToken>"
