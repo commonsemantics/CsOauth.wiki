@@ -25,15 +25,29 @@ Note that any entries that are specified as _['permitAll']_ that should be prote
 ```
 // OAuth Security Protection (Also comment out pages that should no longer be public)
 grails.plugin.springsecurity.controllerAnnotations.staticRules = [
-	'/**'				: ['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER'],
+	'/**'						: ['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER'],
 	'/oauth/authorize.dispatch'	: ['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER'],
-	'/oauth/token.dispatch'		: ['ROLE_ADMIN', 'ROLE_MANAGER', 'ROLE_USER']
+	'/oauth/token.dispatch'		: ['ROLE_CLIENT']
 ]
 
 // For OAuth add to the existing Auth Providers
 grails.plugin.springsecurity.providerNames = [
 	"daoAuthenticationProvider",
+	"customAuthenticationProvider",
 	"clientCredentialsAuthenticationProvider"
+]
+
+
+// Enable client credentials grant type
+grails.plugin.springsecurity.oauthProvider.defaultClientConfig.authorizedGrantTypes = ["authorization_code", "refresh_token", "client_credentials"]
+grails.plugin.springsecurity.oauthProvider.defaultClientConfig.authorities = ["ROLE_CLIENT"]
+
+// Enable HTTP Basic for the access token request URL
+grails.plugin.springsecurity.useBasicAuth = true
+grails.plugin.springsecurity.basic.realmName = "Annotopia"
+grails.plugin.springsecurity.filterChain.chainMap = [
+	'/oauth/token': 'JOINED_FILTERS,-exceptionTranslationFilter',
+	'/**': 'JOINED_FILTERS,-basicAuthenticationFilter,-basicExceptionTranslationFilter'
 ]
 ```
 
@@ -42,15 +56,19 @@ Edit the resources.groovy file and modify the beans entry to include the followi
 ```
 import org.springframework.security.oauth2.provider.token.DefaultTokenServices;
 import org.commonsemantics.grails.security.oauth.OAuthAuthorizationCodeTokenGranter;
+import org.commonsemantics.grails.security.oauth.OAuthClientCredentialsAuthenticationProvider;
 import org.commonsemantics.grails.security.oauth.OAuthClientDetailsService;
 import org.commonsemantics.grails.security.oauth.OAuthTokenStore;
 import org.springframework.security.oauth2.provider.CompositeTokenGranter;
+import org.springframework.security.oauth2.provider.client.ClientCredentialsTokenGranter;
 import org.springframework.security.oauth2.provider.code.InMemoryAuthorizationCodeServices;
 import org.springframework.security.oauth2.provider.refresh.RefreshTokenGranter;
 
 beans = {
 	
 	// OAuth
+	customOAuthAuthenticationProvider(OAuthClientCredentialsAuthenticationProvider)
+
 	clientDetailsService(OAuthClientDetailsService) {
 		grailsApplication = ref("grailsApplication")
 	}
@@ -74,8 +92,12 @@ beans = {
 	oauth2TokenGranter2(RefreshTokenGranter,
 			tokenServices = ref("tokenServices"),
 			clientDetailsService = ref("clientDetailsService"))
-	
-	oauth2TokenGranter(CompositeTokenGranter, [ref("oauth2TokenGranter1"), ref("oauth2TokenGranter2")])
+
+	oauth2TokenGranter3(ClientCredentialsTokenGranter,
+			tokenServices = ref("tokenServices"),
+			clientDetailsService = ref("clientDetailsService"))
+
+    oauth2TokenGranter(CompositeTokenGranter, [ref("oauth2TokenGranter1"), ref("oauth2TokenGranter2"), ref("oauth2TokenGranter3")])
 	
 }
 ```
