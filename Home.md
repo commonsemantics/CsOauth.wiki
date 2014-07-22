@@ -126,8 +126,8 @@ curl -i -X GET http://<server>/<path> -H "Content-Type: application/json" -H "Au
 ```
 
 ***
-The last test is to generate a new access token using the refresh token we got after requesting the access token which is achieved by accessing the following URL.
+The last test is to generate a new access token using the refresh token we got after requesting the access token which is achieved by the following CURL.
 Where _SystemShortName_ is the name and _SystemSecretKey_ is the secret key for the system defined earlier and _RefreshToken_ is the refresh token we received when we got the access token. Note that the _RedirectURI_ must be exactly the same as the previous step as this is one of the validation steps to ensure the same client is requesting the token.
 ```
-http://<server>/oauth/token?grant_type=refresh_token&client_id=<SystemShortName>&client_secret=<SystemSecretKey>&refresh_token=<RefreshToken>&redirect_uri=<RedirectURI>
+curl -X POST -u <SystemShortName>:<SystemSecretKey> http://<server>/oauth/token?grant_type=refresh_token&refresh_token=<RefreshToken>&redirect_uri=<RedirectURI>
 ```
