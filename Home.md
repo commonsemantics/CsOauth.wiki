@@ -107,16 +107,17 @@ beans = {
 Finally we can test if this is working after compiling the application.
 
 Visit the following URL to prompt the user for authorisation to allow access to the protected backend.
-Where _server_ is the server that is executing the application, _SystemShortName_ is the short name for a system that has already been created and _RedirectURI_ is the URI to redirect to with the intermediate code. For testing purposes the _RedirectURI_ can be specified as any URL that does not exist (e.g. _http://localhost:8070/_) as we are simply going to extract the code that is passed to this URL.
+Where _server_ is the server that is executing the application, _SystemShortName_ is the short name for a system that has already been created and _RedirectURI_ is the URI to redirect to with the intermediate code. For testing purposes the _RedirectURI_ can be specified as any URL that does not exist (e.g. _http://localhost:8070/_) as we are simply going to manually extract the code that is passed to this URL.
 ```
 http://<server>/oauth/authorize?response_type=code&client_id=<SystemShortName>&redirect_uri=<RedirectURI>
 ```
-After logging in and clicking the 'authorize' button the browser will redirect to the redirect URI and append `?code=XXXX` to the URL string, take this code and put it in the next URL and submit to your browser.
+After logging in and clicking the 'authorize' button the browser will redirect to the redirect URI and append `?code=XXXX` to the URL string, take this code and put it in the next request and submit using CURL.
 Where _SystemSecretKey_ is the secret key for the system defined earlier and _Code_ is the code we received in the previous step. Note that the _RedirectURI_ must be exactly the same as the previous step as this is one of the validation steps to ensure the same client is requesting the token.
+Note that we are setting the _SystemShortName_ and the _SystemSecretKey_ as HTTP Basic username and password respectively, the backend will not accept these values if passed as URL parameters.
 ```
-http://<server>/oauth/token?grant_type=authorization_code&client_id=<SystemShortName>&client_secret=<SystemSecretKey>&code=<Code>&redirect_uri=<RedirectURI>
+curl -X POST -u <SystemShortName>:<SystemSecretKey> http://<server>/oauth/token?grant_type=authorization_code&code=<Code>&redirect_uri=<RedirectURI>
 ```
-After submitting this the page will return some JSON, the first entry being our new access token. 
+After submitting we will receieve some JSON, the first entry being our new access token. 
 Store the values for the access token and refresh token, we will need these later.
 We can test this with something similar to the following CURL command if we are using a protected web service.
 Where _path_ is the resource we wish to access and _AccessToken_ is the token we received in the previous step.
