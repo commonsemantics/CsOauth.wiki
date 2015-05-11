@@ -6,7 +6,7 @@ It is dependent on both the CsUsers (for the users to authenticate) and CsSystem
 The following steps describe the files that need to be changed. In each case the entries that are to be modified can be found in the appropriate file in the source of CsOAuth (e.g. if we are editing BuildConfig.groovy the additional entries exist in the BuildConfig.groovy file checked into this project).
 
 ***
-**BUILDING**
+## Building
 Edit the BuildConfig.groovy file and ensure the plugins section also includes the following plugins:
 
 ```
@@ -103,7 +103,7 @@ beans = {
 ```
 
 ***
-**TESTING**
+## Testing
 Finally we can test if this is working after compiling the application.
 
 Visit the following URL to prompt the user for authorisation to allow access to the protected backend.
